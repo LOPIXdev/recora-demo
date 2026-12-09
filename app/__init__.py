@@ -1,0 +1,1 @@
+"""Recora local application."""

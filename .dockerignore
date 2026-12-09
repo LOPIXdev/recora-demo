@@ -1,0 +1,12 @@
+**
+!app/
+!app/*.py
+!app/static/
+!app/static/*.html
+!app/static/*.js
+!app/static/styles.css
+!app/static/assets/
+!app/static/assets/favicon.svg
+!app/static/assets/recora-mark.svg
+!requirements.txt
+!Dockerfile

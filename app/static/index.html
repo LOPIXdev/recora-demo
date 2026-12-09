@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en" data-demo>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ec">
+  <title>Recora — New lecture</title>
+  <link rel="icon" href="/static/assets/favicon.svg?v=1492f8c56d05" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css?v=177f5e327758">
+  <script src="/static/demo.js?v=0e205d8aa168" defer></script>
+  <script src="/static/app.js?v=a92819430f53" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/" aria-label="RECORA home">
+        <img src="/static/assets/recora-mark.svg?v=c8acb15216f4" alt="" width="32" height="42">
+        <span>RECORA</span><span class="demo-label">Demo</span>
+      </a>
+      <p>Interactive demo · Explore RECORA with sample or your own permitted media.</p>
+    </div>
+  </header>
+  <main class="page">
+    <section aria-labelledby="form-title">
+      <div class="page-heading">
+        <h1 id="form-title">New lecture</h1>
+        <p>Turn a recording and any lecture photos into a downloadable archive.</p>
+      </div>
+      <noscript><p class="error">Enable JavaScript to upload a lecture.</p></noscript>
+      <form id="lecture-form" class="surface" aria-describedby="demo-limits demo-privacy">
+        <fieldset id="upload-fields" disabled>
+          <legend class="visually-hidden">Lecture details and original files</legend>
+          <div class="lecture-fields">
+            <div class="field">
+              <label for="course">Course name</label>
+              <input id="course" name="course_name" type="text" required maxlength="200"
+                     placeholder="e.g. Physics" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="lecture-date">Lecture date</label>
+              <input id="lecture-date" name="lecture_date" type="date" required>
+            </div>
+          </div>
+          <div id="audio-field" class="file-field audio-field">
+            <div>
+              <label for="audio">Audio recording <span class="qualifier">Required</span></label>
+              <p id="audio-help" class="hint">M4A, MP3, WAV or AAC<span class="drop-hint"> · Drop a recording here</span></p>
+            </div>
+            <div class="file-actions">
+              <div class="file-picker">
+                <span id="audio-picker-label" aria-hidden="true">Choose audio</span>
+                <input id="audio" name="audio" type="file" required
+                       accept=".m4a,.mp3,.wav,.aac,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/aac"
+                       aria-labelledby="audio-picker-label" aria-describedby="audio-help audio-selection">
+              </div>
+              <button id="remove-audio" class="quiet" type="button" hidden>Remove audio</button>
+            </div>
+            <p id="audio-selection" class="selection" role="status"></p>
+          </div>
+          <div class="file-field photo-field">
+            <div>
+              <label for="photos">Lecture photos <span class="qualifier">Optional</span></label>
+              <p id="photos-help" class="hint">JPG or PNG · up to 16 megapixels each</p>
+            </div>
+            <div class="file-actions">
+              <div class="file-picker">
+                <span id="photos-picker-label" aria-hidden="true">Choose photos</span>
+                <input id="photos" name="images" type="file" multiple
+                       accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                       aria-labelledby="photos-picker-label" aria-describedby="photos-help photo-count">
+              </div>
+              <button id="clear-photos" class="quiet" type="button" hidden>Clear photos</button>
+            </div>
+            <p id="photo-count" class="selection" role="status"></p>
+            <details id="photo-selection" class="photo-selection" hidden>
+              <summary>Selected files</summary>
+              <ul id="photo-files"></ul>
+            </details>
+          </div>
+          <div class="form-actions">
+            <p id="demo-limits" class="hint">Loading upload limits…</p>
+            <button id="submit-button" class="primary" type="submit"><span id="submit-label">Process lecture</span> <span aria-hidden="true">→</span></button>
+          </div>
+        </fieldset>
+        <div id="upload-progress" class="feedback progress-panel" hidden>
+          <p id="progress-message" role="status" tabindex="-1"></p>
+          <div class="progress-track" id="progress-track" hidden>
+            <progress id="progress-bar" max="100" aria-label="Lecture upload"></progress>
+            <span id="upload-percent" aria-hidden="true"></span>
+          </div>
+        </div>
+        <p id="upload-error" class="error feedback" role="alert" tabindex="-1" hidden></p>
+      </form>
+      <div class="demo-privacy">
+        <p id="demo-privacy" class="hint">Uploads are processed on the demo server. Only share media you have permission to upload. Avoid confidential material.</p>
+        <button class="quiet" type="button" data-clear-demo>Clear demo session</button>
+        <p class="hint" data-clear-status role="status" hidden></p>
+      </div>
+      <div class="callout demo-sample" aria-labelledby="sample-title">
+        <div>
+          <h2 id="sample-title">Try a sample lecture</h2>
+          <p class="hint">Process an 18-second wave exercise with synthetic tones and a timestamped diagram.</p>
+        </div>
+        <button id="sample-button" class="secondary" type="button" disabled>Run live sample <span aria-hidden="true">→</span></button>
+      </div>
+      <p id="sample-status" class="hint demo-sample-status" role="status" hidden></p>
+    </section>
+
+    <section id="upload-success" class="surface success" aria-labelledby="success-title" hidden>
+      <div class="section-heading">
+        <h2 id="success-title" tabindex="-1">Lecture setup</h2>
+        <p id="lifecycle-state" class="state" role="status"></p>
+      </div>
+      <dl class="metrics setup-summary">
+        <div><dt>Course</dt><dd id="success-course"></dd></div>
+        <div><dt>Lecture date</dt><dd id="success-date"></dd></div>
+        <div><dt>Photos</dt><dd id="success-images"></dd></div>
+        <div><dt>Original audio</dt><dd id="success-audio"></dd></div>
+        <div><dt>Audio check</dt><dd id="success-probe"></dd></div>
+      </dl>
+      <p id="lifecycle-error" class="error" role="alert" tabindex="-1" hidden></p>
+      <button id="retry-button" class="secondary" type="button" hidden>Retry failed step</button>
+      <section class="processing" aria-labelledby="processing-title">
+        <h3 id="processing-title">Audio processing</h3>
+        <ol class="processing-steps">
+          <li>
+            <div>
+              <h4>Check audio levels</h4>
+              <p id="success-processing" class="step-status" role="status"></p>
+              <a id="processed-download" class="status-link" hidden>Download processed audio →</a>
+            </div>
+            <button id="normalize-button" class="secondary" type="button">Normalize audio</button>
+          </li>
+          <li>
+            <div>
+              <h4>Preview the split points</h4>
+              <p id="success-segmentation" class="step-status" role="status"></p>
+            </div>
+            <button id="plan-button" class="secondary" type="button" disabled>Plan segments</button>
+          </li>
+          <li>
+            <div>
+              <h4>Create audio parts</h4>
+              <p id="export-status" class="step-status" role="status"></p>
+            </div>
+            <button id="export-button" class="secondary" type="button" disabled>Export audio parts</button>
+          </li>
+        </ol>
+        <details id="segmentation-preview" class="disclosure" hidden>
+          <summary>Segment plan</summary>
+          <p class="hint">Nominal ranges before export overlap.</p>
+          <ol id="segment-list"></ol>
+          <h4>Boundary choices</h4>
+          <ol id="boundary-list"></ol>
+        </details>
+        <details id="export-results" class="disclosure" hidden>
+          <summary>Individual audio parts</summary>
+          <ol id="audio-part-list"></ol>
+        </details>
+      </section>
+      <div class="setup-actions">
+        <p class="hint">Results include part ZIPs and a full lecture archive.</p>
+        <a id="results-link" class="button primary" hidden>Open lecture results <span aria-hidden="true">→</span></a>
+      </div>
+      <details class="disclosure advanced" id="advanced-settings">
+        <summary>Advanced settings</summary>
+        <p class="hint">Set the recording start and correct the photo clock to align photos on the audio timeline.</p>
+        <form id="audio-start-form">
+          <fieldset id="audio-start-fields">
+            <legend>Audio start time</legend>
+            <div class="field">
+              <label for="audio-start-clock">Recording start time</label>
+              <input id="audio-start-clock" type="time" step="1" required aria-describedby="audio-start-date-help">
+              <p id="audio-start-date-help" class="hint"></p>
+            </div>
+            <div class="field">
+              <label class="start-date-choice"><input id="audio-start-other-date" type="checkbox"> Choose a different recording date</label>
+              <input id="audio-start-date" type="date" aria-label="Recording start date" hidden disabled>
+            </div>
+            <div class="field">
+              <label for="audio-start-offset">UTC offset <span class="optional">Optional</span></label>
+              <input id="audio-start-offset" type="text" placeholder="Unknown, or e.g. +03:00" maxlength="6"
+                     pattern="[+\-][0-9]{2}:[0-9]{2}" aria-describedby="audio-start-offset-help">
+              <p id="audio-start-offset-help" class="hint">Leave blank if unknown. Only enter an offset you know.</p>
+            </div>
+            <p id="audio-start-candidate" class="hint"></p>
+            <p id="audio-start-status" class="step-status" role="status"></p>
+            <div class="inline-actions">
+              <button class="secondary" type="submit">Confirm recording start</button>
+              <button id="audio-start-clear" class="quiet" type="button">Clear recording start</button>
+            </div>
+          </fieldset>
+        </form>
+        <form id="visual-clock-form">
+          <fieldset id="visual-clock-fields">
+            <legend>Visual clock correction</legend>
+            <div class="field">
+              <label for="visual-clock-offset">Correction in seconds</label>
+              <input id="visual-clock-offset" type="number" step="1" value="0" required
+                     min="-2147483647" max="2147483647" aria-describedby="visual-clock-help">
+              <p id="visual-clock-help" class="hint">Adjusted photo time = raw photo time + correction. Use +3 if the photo clock is 3 seconds behind the audio clock; -5 if it is 5 seconds ahead.</p>
+            </div>
+            <p id="visual-clock-status" class="step-status" role="status"></p>
+            <button class="secondary" type="submit">Save clock correction</button>
+          </fieldset>
+        </form>
+      </details>
+      <details class="disclosure advanced">
+        <summary>Processing details and recovery</summary>
+        <dl>
+          <div><dt>Lecture ID</dt><dd id="success-id" class="identifier"></dd></div>
+          <div><dt>Last completed step</dt><dd id="last-step"></dd></div>
+        </dl>
+        <h3>Image metadata</h3>
+        <p id="image-metadata-status" role="status"></p>
+        <div class="image-table-scroll" tabindex="0" role="region" aria-label="Image metadata table" hidden>
+          <table id="image-metadata-table">
+            <caption class="visually-hidden">Image capture times and metadata warnings</caption>
+            <thead><tr><th scope="col">Filename</th><th scope="col">Raw capture time</th><th scope="col">Adjusted capture time</th><th scope="col">Source</th><th scope="col">Warnings</th></tr></thead>
+            <tbody id="image-metadata-rows"></tbody>
+          </table>
+        </div>
+        <h3>Visual timeline</h3>
+        <p id="visual-timeline-status" role="status" aria-live="polite"></p>
+        <div class="image-table-scroll" tabindex="0" role="region" aria-label="Visual timeline table" hidden>
+          <table id="visual-timeline-table">
+            <caption class="visually-hidden">Image timestamps on the original audio timeline</caption>
+            <thead><tr><th scope="col">Image</th><th scope="col">Capture time (adjusted)</th><th scope="col">Global audio time</th><th scope="col">Status</th></tr></thead>
+            <tbody id="visual-timeline-rows"></tbody>
+          </table>
+        </div>
+        <h3>Images in audio parts</h3>
+        <p id="visual-parts-status" role="status" aria-live="polite"></p>
+        <div class="image-table-scroll" tabindex="0" role="region" aria-label="Images in audio parts table" hidden>
+          <table id="visual-parts-table">
+            <caption class="visually-hidden">Primary part ownership and local image timestamps</caption>
+            <thead><tr><th scope="col">Image</th><th scope="col">Global</th><th scope="col">Primary Part</th><th scope="col">Part-local</th><th scope="col">Notes</th></tr></thead>
+            <tbody id="visual-parts-rows"></tbody>
+          </table>
+        </div>
+        <p class="hint">A boundary belongs to the next part. Overlap visuals are included in each covering part with one primary owner.</p>
+        <div class="inline-actions">
+          <button id="restart-button" class="secondary" type="button" hidden>Restart processing from original</button>
+          <a id="preview-link" class="status-link">Reopen lecture preview →</a>
+          <a id="lecture-status" class="status-link">View lecture status →</a>
+        </div>
+      </details>
+    </section>
+    <section class="showcase" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">From a lecture recording to AI-ready media</h2>
+      <p>For students turning a permitted lecture recording and photos of slides or whiteboards into materials for transcription, study and review.</p>
+      <ol class="workflow">
+        <li><h3>Capture your lecture</h3><p>Record with the lecturer’s permission. Photograph slides, diagrams or whiteboards if allowed.</p></li>
+        <li><h3>Upload your materials</h3><p>Add the recording, course name and date. Include lecture photos if you have them.</p></li>
+        <li><h3>Process the audio</h3><p>Check levels, plan the split points and export the audio parts.</p></li>
+        <li><h3>Download packages</h3><p>Prepare part ZIPs or a complete archive with the media, manifests and processing details.</p></li>
+      </ol>
+    </section>
+    <section class="showcase" aria-labelledby="engineering-title">
+      <h2 id="engineering-title">Built for long recordings</h2>
+      <dl class="engineering">
+        <div><dt>Conditional normalization</dt><dd>RECORA measures loudness and peak level first. It raises quiet audio when the checks support it and keeps the original file during the session.</dd></div>
+        <div><dt>Silence-aware cuts</dt><dd>For long recordings, RECORA looks for a suitable quiet point in a 20–27 minute window, targeting 25 minutes. If none fits, it cuts at the target.</dd></div>
+        <div><dt>Five seconds of overlap</dt><dd>Each part extends up to five seconds into the next to preserve speech around the cut. The original timeline and silence are preserved.</dd></div>
+        <div><dt>Timestamped photos</dt><dd>With usable photo capture metadata and a recording start time, RECORA estimates where a photo falls on the recording. Part-local time starts at that part’s beginning. Photos without usable timing stay unaligned.</dd></div>
+        <div><dt>Structured ZIPs</dt><dd>Part and lecture manifests describe the audio, global and part-local timing, and associated visuals. Use the exports with your preferred transcription or analysis tool.</dd></div>
+        <div><dt>Integrity and recovery</dt><dd>Checked chunks let you resume an interrupted upload in the same session. RECORA verifies media hashes before packaging and lets you retry failed processing steps while the session lasts.</dd></div>
+      </dl>
+      <details class="disclosure long-example">
+        <summary>See an illustrative two-part recording</summary>
+        <p class="hint">Example timing for a 41-minute recording with a quiet cut at 24:54. The live sample above is short and produces one part.</p>
+        <div class="timeline-example">
+          <p><strong>Part 1</strong> <span>00:00–24:59</span></p>
+          <p><strong>Part 2</strong> <span>24:54–41:00</span></p>
+        </div>
+        <p>A slide captured at <strong>24:57</strong> on the recording falls in both parts. It appears at <strong>24:57</strong> in Part 1 and <strong>00:03</strong> in Part 2, its primary part.</p>
+      </details>
+    </section>
+    <footer class="demo-footer">
+      <p>RECORA by <a href="https://github.com/LOPIXdev">LOPIX</a> · Temporary media preparation for transcription and study.</p>
+    </footer>
+  </main>
+</body>
+</html>

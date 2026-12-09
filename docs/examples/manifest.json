@@ -1,0 +1,85 @@
+{
+  "audio_start_time": {
+    "aware_datetime": "2026-09-28T10:01:00+03:00",
+    "confidence": "user_confirmed",
+    "date_source": "lecture_date",
+    "local_datetime": "2026-09-28T10:01:00",
+    "source": "user",
+    "status": "user_confirmed",
+    "timezone_known": true,
+    "timezone_offset": "+03:00"
+  },
+  "clock_offset_source": "default_zero",
+  "course_name": "Physics",
+  "errors": [],
+  "lecture_date": "2026-09-28",
+  "lecture_id": "dddddddddddddddddddddddddddddddd",
+  "master_duration_seconds": 10,
+  "original_audio_filename": "lecture.wav",
+  "part_count": 1,
+  "parts": [
+    {
+      "audio_filename": "part_01.m4a",
+      "duration_seconds": 10.0,
+      "global_end_seconds": 10,
+      "global_start_seconds": 0.0,
+      "included_visuals": [
+        {
+          "adjusted_capture_time": "2026-09-28T10:01:03+03:00",
+          "alignment_status": "aligned",
+          "global_seconds": 3.0,
+          "global_time": "00:00:03",
+          "inclusion": "primary",
+          "is_primary": true,
+          "local_seconds": 3.0,
+          "local_time": "00:00:03",
+          "mapping_status": "mapped",
+          "metadata_status": "ok",
+          "original_filename": "img_001.HEIC",
+          "primary_part_index": 1,
+          "raw_capture_time": "2026-09-28T10:01:03+03:00",
+          "stored_filename": "img_001.HEIC",
+          "time_basis": "absolute_instant",
+          "visual_id": "img_001",
+          "warnings": []
+        }
+      ],
+      "nominal_end_seconds": 10,
+      "nominal_start_seconds": 0.0,
+      "overlap_after_seconds": 0.0,
+      "overlap_before_seconds": 0.0,
+      "part_index": 1,
+      "timeline_duration_seconds": 10.0
+    }
+  ],
+  "processed_audio_filename": "original/audio/lecture.wav",
+  "processed_audio_source": "original",
+  "schema_version": 1,
+  "scope": {
+    "kind": "lecture",
+    "part_index": null
+  },
+  "segmentation_summary": {
+    "boundaries": [],
+    "search_window_seconds": {
+      "maximum": 1620.0,
+      "minimum": 1200.0
+    },
+    "selection_policy": "window_midpoint_nearest_target_then_longest_then_earliest",
+    "silence_removed": false,
+    "target_segment_seconds": 1500.0,
+    "timeline": "original_media_relative_seconds"
+  },
+  "source_revisions": {
+    "audio_start_time_revision": 1,
+    "export_run_id": "cccccccccccccccccccccccccccccccc",
+    "plan_run_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "processing_run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "visual_clock_offset_revision": 0
+  },
+  "timestamp_semantics": "Global = immutable master audio timeline. Local = timestamp relative to this exported part. Overlap may cause a visual to appear in more than one package.",
+  "unassigned_visuals": [],
+  "visual_clock_offset_seconds": 0,
+  "visual_count": 1,
+  "warnings": []
+}

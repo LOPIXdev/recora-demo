@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ec">
+  <title>Recora — Lecture results</title>
+  <link rel="icon" href="/static/assets/favicon.svg?v=1492f8c56d05" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css?v=177f5e327758">
+  <script src="/static/results.js?v=6e506ccdd6b1" defer></script>
+  <script src="/static/demo.js?v=0e205d8aa168" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="/" aria-label="RECORA home">
+        <img src="/static/assets/recora-mark.svg?v=c8acb15216f4" alt="" width="32" height="42">
+        <span>RECORA</span><span class="demo-label">Demo</span>
+      </a>
+      <p>Interactive demo · Your lecture, kept together.</p>
+    </div>
+  </header>
+  <main class="page results-page">
+    <a id="lecture-setup" class="status-link back-link" href="/">← Lecture setup</a>
+    <div class="page-heading results-heading">
+      <div>
+        <h1 id="lecture-heading">Lecture results</h1>
+        <p id="lecture-subtitle" hidden>Lecture results <span aria-hidden="true">·</span> <time id="lecture-day"></time></p>
+      </div>
+      <p id="ready-state" class="state" role="status" tabindex="-1">Loading lecture…</p>
+    </div>
+    <noscript><p class="error">Enable JavaScript to view lecture downloads.</p></noscript>
+    <p id="results-error" class="error" role="alert" tabindex="-1" hidden></p>
+    <button id="reload-results" class="secondary" type="button" hidden>Retry loading results</button>
+    <div id="results-content" hidden>
+      <dl class="metrics results-summary" aria-label="Lecture summary">
+        <div><dt>Original duration</dt><dd id="master-duration"></dd></div>
+        <div><dt>Audio parts</dt><dd id="part-count"></dd></div>
+        <div><dt>Photos</dt><dd id="visual-count"></dd></div>
+      </dl>
+      <details id="results-warnings" class="disclosure warnings" hidden>
+        <summary id="warnings-label">Warnings</summary>
+        <ul id="warning-list"></ul>
+      </details>
+      <section id="prepare-area" class="callout" aria-labelledby="prepare-title">
+        <div>
+          <h2 id="prepare-title">Lecture downloads</h2>
+          <p id="results-message" class="hint"></p>
+        </div>
+        <button id="prepare-downloads" class="primary" type="button">Prepare downloads</button>
+      </section>
+      <section id="archive-area" class="callout archive-area" aria-labelledby="archive-title" hidden>
+        <div>
+          <h2 id="archive-title">Full lecture archive</h2>
+          <p id="archive-note" class="hint"></p>
+        </div>
+        <a id="full-archive" class="button primary" hidden>Download full archive <span aria-hidden="true">↓</span></a>
+      </section>
+      <section id="part-downloads" class="parts-area" aria-labelledby="parts-title" hidden>
+        <div class="parts-heading">
+          <h2 id="parts-title">Audio parts</h2>
+          <p class="hint">Time ranges refer to the original recording.</p>
+        </div>
+        <div id="part-cards" class="parts-list"></div>
+      </section>
+      <details id="timeline-area" class="disclosure">
+        <summary>Visual Timeline</summary>
+        <p class="hint">Photo timestamps on the original recording.</p>
+        <ul id="results-timeline" class="timeline-list"></ul>
+      </details>
+      <details id="rebuild-area" class="disclosure" hidden>
+        <summary>Rebuild downloads</summary>
+        <p class="hint">Refreshes downloads if you updated the lecture timing.</p>
+        <button id="rebuild-downloads" class="secondary" type="button">Rebuild downloads</button>
+      </details>
+    </div>
+    <footer class="demo-footer demo-privacy">
+      <p id="demo-privacy" class="hint">Demo media is temporary. Download what you want to keep.</p>
+      <button class="quiet" type="button" data-clear-demo>Clear demo session</button>
+      <p class="hint" data-clear-status role="status" hidden></p>
+    </footer>
+  </main>
+</body>
+</html>
