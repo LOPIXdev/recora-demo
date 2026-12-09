@@ -1,7 +1,9 @@
 "use strict";
 
 (() => {
-  const match = window.location.pathname.match(/^\/lectures\/([0-9a-f]{32})\/?$/);
+  const appUrl = window.recoraUrl;
+  const route = window.recoraRoute();
+  const match = route && route.match(/^\/lectures\/([0-9a-f]{32})\/?$/);
   const error = document.getElementById("results-error");
   const state = document.getElementById("ready-state");
   const content = document.getElementById("results-content");
@@ -16,8 +18,8 @@
     return;
   }
   const lectureId = match[1];
-  const base = `/api/lectures/${lectureId}`;
-  document.getElementById("lecture-setup").href = `/?lecture=${lectureId}`;
+  const base = `/api/lectures/${lectureId}`; // Application path; appUrl adds the public prefix.
+  document.getElementById("lecture-setup").href = appUrl(`/?lecture=${lectureId}`);
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -37,7 +39,7 @@
       if (url.origin !== window.location.origin || !url.pathname.startsWith(`${base}/results/`)) {
         throw new Error("Invalid download link.");
       }
-      node.href = url.pathname;
+      node.href = appUrl(url.pathname);
     } else {
       node.setAttribute("aria-disabled", "true");
     }
@@ -138,7 +140,7 @@
       state.textContent = "Loading lecture…";
     }
     try {
-      const response = await fetch(`${base}/${busy ? "prepare-results" : "results"}`, { method, cache: "no-store" });
+      const response = await fetch(appUrl(`${base}/${busy ? "prepare-results" : "results"}`), { method, cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Lecture downloads are unavailable.");
       render(data);

@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  const appUrl = window.recoraUrl;
   const form = document.getElementById("lecture-form");
   const fields = document.getElementById("upload-fields");
   const course = document.getElementById("course");
@@ -140,9 +141,9 @@
     showVisualTimeline(session);
     showVisualParts(session);
     showLifecycle(session);
-    document.getElementById("lecture-status").href = `/api/lectures/${encodeURIComponent(session.lecture_id)}`;
-    document.getElementById("preview-link").href = `/?lecture=${encodeURIComponent(session.lecture_id)}`;
-    document.getElementById("results-link").href = `/lectures/${encodeURIComponent(session.lecture_id)}`;
+    document.getElementById("lecture-status").href = appUrl(`/api/lectures/${encodeURIComponent(session.lecture_id)}`);
+    document.getElementById("preview-link").href = appUrl(`/?lecture=${encodeURIComponent(session.lecture_id)}`);
+    document.getElementById("results-link").href = appUrl(`/lectures/${encodeURIComponent(session.lecture_id)}`);
     document.getElementById("results-link").hidden = false;
     success.hidden = false;
     form.reset();
@@ -192,7 +193,7 @@
 
   async function recoveryAction(path) {
     if (uploading || !lastLecture) return;
-    const lectureUrl = `/api/lectures/${encodeURIComponent(lastLecture)}`;
+    const lectureUrl = appUrl(`/api/lectures/${encodeURIComponent(lastLecture)}`);
     setBusy(true);
     lifecycle.textContent = path === "retry" ? "Retrying the failed step…" : "Restarting from the original recording…";
     setLifecycleError("");
@@ -319,7 +320,7 @@
     setBusy(true);
     clockStatus.textContent = "Saving clock correction…";
     try {
-      const response = await fetch(`/api/lectures/${encodeURIComponent(lectureId)}/visual-clock-offset`, {
+      const response = await fetch(appUrl(`/api/lectures/${encodeURIComponent(lectureId)}/visual-clock-offset`), {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ visual_clock_offset_seconds: seconds }),
       });
@@ -355,7 +356,7 @@
     setBusy(true);
     startStatus.textContent = "Saving recording start…";
     try {
-      const response = await fetch(`/api/lectures/${encodeURIComponent(lectureId)}/audio-start-time`, {
+      const response = await fetch(appUrl(`/api/lectures/${encodeURIComponent(lectureId)}/audio-start-time`), {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       const session = await response.json();
@@ -428,7 +429,7 @@
     } else if (processing.success && processing.status === "not_needed") {
       processingMessage.textContent = "The original recording passed the level check.";
       if (processing.warnings && processing.warnings.length) processingMessage.textContent += " · Check status for warnings";
-      processedDownload.href = `/api/lectures/${encodeURIComponent(session.lecture_id)}/processed-audio`;
+      processedDownload.href = appUrl(`/api/lectures/${encodeURIComponent(session.lecture_id)}/processed-audio`);
       processedDownload.textContent = "Download original audio →";
       processedDownload.hidden = false;
     } else if (processing.success) {
@@ -437,7 +438,7 @@
       const gain = Number(processing.parameters.gain_filter.gain_db).toFixed(2);
       processingMessage.textContent = `Normalized · +${gain} dB · ${before}s → ${after}s`;
       if (processing.warnings && processing.warnings.length) processingMessage.textContent += " · Check status for warnings";
-      processedDownload.href = `/api/lectures/${encodeURIComponent(session.lecture_id)}/processed-audio`;
+      processedDownload.href = appUrl(`/api/lectures/${encodeURIComponent(session.lecture_id)}/processed-audio`);
       processedDownload.hidden = false;
       processedDownload.textContent = "Download processed audio →";
     } else {
@@ -523,7 +524,7 @@
       const link = document.createElement("a");
       link.className = "status-link";
       link.textContent = `Download part ${part.part_index} →`;
-      link.href = `/api/lectures/${encodeURIComponent(session.lecture_id)}/audio-parts/${encodeURIComponent(exports.run_id)}/${part.part_index}`;
+      link.href = appUrl(`/api/lectures/${encodeURIComponent(session.lecture_id)}/audio-parts/${encodeURIComponent(exports.run_id)}/${part.part_index}`);
       item.append(details, link);
       list.append(item);
     }
@@ -536,7 +537,7 @@
     exportStatus.textContent = "Exporting and verifying audio parts…";
     document.getElementById("export-results").hidden = true;
     try {
-      const response = await fetch(`/api/lectures/${encodeURIComponent(lastLecture)}/export-parts`, { method: "POST" });
+      const response = await fetch(appUrl(`/api/lectures/${encodeURIComponent(lastLecture)}/export-parts`), { method: "POST" });
       const session = await response.json();
       if (!response.ok) throw new Error(typeof session.detail === "string" ? session.detail : "Export request failed.");
       showExports(session);
@@ -555,7 +556,7 @@
     setBusy(true);
     segmentationMessage.textContent = "Analyzing quiet regions to plan segments…";
     try {
-      const response = await fetch(`/api/lectures/${encodeURIComponent(lastLecture)}/plan-segments`, { method: "POST" });
+      const response = await fetch(appUrl(`/api/lectures/${encodeURIComponent(lastLecture)}/plan-segments`), { method: "POST" });
       const session = await response.json();
       if (!response.ok) throw new Error(typeof session.detail === "string" ? session.detail : "Planning request failed.");
       showSegmentation(session);
@@ -576,7 +577,7 @@
     setBusy(true);
     processingMessage.textContent = "Checking levels and applying normalization if needed…";
     try {
-      const response = await fetch(`/api/lectures/${encodeURIComponent(lectureId)}/normalize`, { method: "POST" });
+      const response = await fetch(appUrl(`/api/lectures/${encodeURIComponent(lectureId)}/normalize`), { method: "POST" });
       const session = await response.json();
       if (!response.ok) throw new Error(typeof session.detail === "string" ? session.detail : "Processing request failed.");
       showProcessing(session);
@@ -592,7 +593,7 @@
     }
   });
 
-  const pendingKey = "recora-demo-pending-upload";
+  const pendingKey = window.recoraStorageKey("recora-demo-pending-upload");
   let pendingUpload = null;
   try { pendingUpload = JSON.parse(localStorage.getItem(pendingKey)); } catch { /* Storage may be unavailable. */ }
 
@@ -621,7 +622,7 @@
   function sendChunk(uploadId, index, file, start, end, digest, completed, total) {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
-      request.open("PUT", `/api/uploads/${uploadId}/files/${index}`);
+      request.open("PUT", appUrl(`/api/uploads/${uploadId}/files/${index}`));
       request.setRequestHeader("Content-Type", "application/octet-stream");
       request.setRequestHeader("Content-Range", `bytes ${start}-${end - 1}/${file.size}`);
       request.setRequestHeader("X-Chunk-SHA256", digest);
@@ -695,14 +696,14 @@
       fingerprint = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, "0")).join("");
       let state;
       if (pendingUpload && pendingUpload.fingerprint === fingerprint) {
-        try { state = await jsonRequest(`/api/uploads/${pendingUpload.uploadId}`); }
+        try { state = await jsonRequest(appUrl(`/api/uploads/${pendingUpload.uploadId}`)); }
         catch (failure) {
           if (failure.status !== 404) throw failure;
           rememberPending(null);
         }
       }
       if (!state) {
-        state = await jsonRequest("/api/uploads", { method: "POST",
+        state = await jsonRequest(appUrl("/api/uploads"), { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ course_name: course.value.trim(), lecture_date: date.value,
             files: files.map(file => ({ filename: file.name, content_type: file.type || "application/octet-stream",
@@ -738,14 +739,14 @@
                 break;
               } catch (caught) {
                 failure = caught;
-                state = await jsonRequest(`/api/uploads/${state.upload_id}`);
+                state = await jsonRequest(appUrl(`/api/uploads/${state.upload_id}`));
                 if (state.status === "finalized" || state.files[index].offset >= end) { failure = null; break; }
                 if (state.files[index].offset !== start) break;
               }
             }
             if (failure) throw failure;
             if (state.status === "finalized") break;
-            state = await jsonRequest(`/api/uploads/${state.upload_id}`);
+            state = await jsonRequest(appUrl(`/api/uploads/${state.upload_id}`));
           }
           if (state.status === "finalized") break;
           previousBytes += files[index].size;
@@ -756,15 +757,15 @@
         ? "Loading the saved lecture…" : "Saving originals and inspecting the media…";
       let session;
       if (state.status === "finalized") {
-        session = await jsonRequest(`/api/lectures/${state.lecture_id}`);
+        session = await jsonRequest(appUrl(`/api/lectures/${state.lecture_id}`));
       } else {
         try {
-          session = await jsonRequest(`/api/uploads/${state.upload_id}/finalize`, { method: "POST" });
+          session = await jsonRequest(appUrl(`/api/uploads/${state.upload_id}/finalize`), { method: "POST" });
         } catch (failure) {
           let current;
-          try { current = await jsonRequest(`/api/uploads/${state.upload_id}`); } catch { /* Keep original failure. */ }
+          try { current = await jsonRequest(appUrl(`/api/uploads/${state.upload_id}`)); } catch { /* Keep original failure. */ }
           if (!current || current.status !== "finalized") throw failure;
-          session = await jsonRequest(`/api/lectures/${current.lecture_id}`);
+          session = await jsonRequest(appUrl(`/api/lectures/${current.lecture_id}`));
         }
       }
       rememberPending(null);
@@ -791,8 +792,8 @@
     sampleStatus.textContent = "Loading the sample recording and diagram…";
     let session;
     try {
-      session = await jsonRequest("/api/demo/sample", { method: "POST" });
-      const base = `/api/lectures/${encodeURIComponent(session.lecture_id)}`;
+      session = await jsonRequest(appUrl("/api/demo/sample"), { method: "POST" });
+      const base = appUrl(`/api/lectures/${encodeURIComponent(session.lecture_id)}`);
       for (const [step, field, message] of [
         ["normalize", "audio_processing", "Checking the sample’s loudness…"],
         ["plan-segments", "audio_segmentation", "Planning the sample’s audio parts…"],
@@ -825,7 +826,7 @@
   const lectureId = new URLSearchParams(window.location.search).get("lecture");
   if (lectureId && /^[0-9a-f]{32}$/.test(lectureId)) {
     setBusy(true);
-    fetch(`/api/lectures/${encodeURIComponent(lectureId)}`)
+    fetch(appUrl(`/api/lectures/${encodeURIComponent(lectureId)}`))
       .then(async (response) => {
         const session = await response.json();
         if (!response.ok) throw new Error("Lecture status could not be loaded.");

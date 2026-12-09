@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="84 84 1880 1880">
-  <rect x="84" y="84" width="1880" height="1880" rx="300" fill="#f5f3ec"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="192 192 1664 1664">
   <defs>
     <g id="half">
       <path fill="#1c402f" d="M930 696V260l56-56h106a26 26 0 0 1 26 26v279zM930 841v-50l188-188v238l-26 26a172 172 0 0 0-136 0zM398 1233V723l57-57h118a15 15 0 0 1 15 15v362zM398 1325l190-189v231a15 15 0 0 1-15 15H455zM663 749l109 108-109 109z"/>

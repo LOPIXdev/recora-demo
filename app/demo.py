@@ -17,13 +17,15 @@ from time import monotonic
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from app.config import Settings
+from app.demo_edge import (forwarded_client, normalize_base_path, normalize_origin, proxy_authorized, public_location,
+                           render_page, secret_digest, validate_proxy_secret)
 from app.demo_media import MEDIA_ALLOCATION_BYTES, MEDIA_OUTPUT_BYTES, MIB, MediaBudget, media_budget, validate_staged
 from app.demo_sample import create_sample
 from app.diagnostics import system_status
@@ -75,10 +77,14 @@ class Limits:
     sessions_per_minute: int = 3
     secure_cookie: bool = True
     origin: str | None = None
+    base_path: str = ""
+    proxy_secret: str | None = field(default=None, repr=False)
     ffmpeg: str = "ffmpeg"
     ffprobe: str = "ffprobe"
 
     def __post_init__(self):
+        if self.base_path != normalize_base_path(self.base_path) or validate_proxy_secret(self.proxy_secret) != self.proxy_secret:
+            raise ValueError("Invalid RECORA demo base path or proxy secret.")
         if not (0 < self.audio_bytes <= 96 * MIB and 0 < self.audio_seconds <= 3600
                 and 1 <= self.photo_count <= 12 and 0 < self.photo_bytes <= self.photos_bytes <= 24 * MIB
                 and 64 * 1024 <= self.chunk_bytes <= 4 * MIB and self.sessions_per_minute > 0
@@ -97,8 +103,13 @@ class Limits:
         secure = os.environ.get("RECORA_DEMO_SECURE_COOKIE", "1")
         if secure not in {"0", "1"}:
             raise ValueError("RECORA_DEMO_SECURE_COOKIE must be 0 or 1.")
+        base_path = normalize_base_path(os.environ.get("RECORA_DEMO_BASE_PATH"))
+        proxy_secret = validate_proxy_secret(os.environ.get("RECORA_DEMO_PROXY_SECRET"))
+        if base_path and secure == "1" and not proxy_secret:
+            raise ValueError("RECORA_DEMO_PROXY_SECRET is required when RECORA_DEMO_BASE_PATH is set.")
         return replace(defaults, **integers, secure_cookie=secure == "1",
-                       origin=os.environ.get("RECORA_DEMO_ORIGIN"),
+                       origin=normalize_origin(os.environ.get("RECORA_DEMO_ORIGIN")),
+                       base_path=base_path, proxy_secret=proxy_secret,
                        ffmpeg=os.environ.get("RECORA_DEMO_FFMPEG", "ffmpeg"),
                        ffprobe=os.environ.get("RECORA_DEMO_FFPROBE", "ffprobe"))
 
@@ -189,6 +200,21 @@ class PublicDemo:
         self.checks: dict[str, bool] = {}
         self.cookie = "__Host-recora" if limits.secure_cookie else "recora_local"
         self.validate = partial(validate_staged, max_seconds=limits.audio_seconds)
+        self.secret = secret_digest(limits.proxy_secret)
+        # Rendered once: the only pages whose root-relative references depend on the public base path.
+        self.pages = {name: render_page((STATIC / name).read_text(encoding="utf-8"), limits.base_path)
+                      for name in ("index.html", "results.html")}
+
+    def authorized(self, scope) -> bool:
+        """Public ingress only. Hosting liveness (GET/HEAD /health, no data) is the sole exemption."""
+        if self.secret is None or (scope["method"] in {"GET", "HEAD"} and scope["path"] == "/health"):
+            return True
+        return proxy_authorized(scope["headers"], self.secret)
+
+    def client_address(self, request: Request) -> str:
+        """The TCP peer, or the address the authenticated proxy reports. Forwarding headers are never trusted."""
+        reported = forwarded_client(request.scope["headers"]) if self.secret is not None else None
+        return reported or (request.client.host if request.client else "local")
 
     @asynccontextmanager
     async def lifespan(self, _application):
@@ -381,7 +407,7 @@ class PublicDemo:
             self.check_origin(request)
         if self.active >= 24:
             raise UploadError(503, "The demo is busy. Try again shortly.")
-        address = request.client.host if request.client else "local"
+        address = self.client_address(request)
         if address not in self.addresses:
             if len(self.addresses) >= 4096:
                 raise UploadError(429, "Demo request limit reached. Try again in a minute.")
@@ -480,6 +506,9 @@ class PublicDemo:
         elif finalize:
             result = await run_in_threadpool(self.finish_upload, visitor, upload[1])
             response = self.response(result)
+        elif method == "GET" and lecture and not lecture[1] and not action and not scope["path"].endswith("/"):
+            await run_in_threadpool(read_session, visitor.settings, lecture[2])  # 404 unless it is this visitor's lecture
+            response = HTMLResponse(self.pages["results.html"])
         elif job:
             result = await run_in_threadpool(self.reserve_job, visitor, lecture[2], action)
             if result is not None:
@@ -495,6 +524,9 @@ class Gateway:
         self.app, self.demo = app, demo
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "websocket":
+            await receive()
+            return await send({"type": "websocket.close", "code": 1008})
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         started = False
@@ -506,14 +538,20 @@ class Gateway:
                 started = True
                 response_deadline = asyncio.get_running_loop().time() + 90
                 enforced = {key.lower().encode(): value.encode() for key, value in HEADERS.items()}
-                message["headers"] = [(key, value) for key, value in message.get("headers", [])
+                message["headers"] = [(key, public_location(value.decode("latin-1"), self.demo.limits.base_path).encode("latin-1")
+                                       if key.lower() == b"location" else value)
+                                      for key, value in message.get("headers", [])
                                       if key.lower() not in enforced] + list(enforced.items())
             async with asyncio.timeout(30):
                 async with asyncio.timeout_at(response_deadline):
                     await send(message)
 
         try:
-            if scope["path"] == "/" or scope["path"] in PUBLIC_FILES:
+            if not self.demo.authorized(scope):
+                raise UploadError(403, "Forbidden.")
+            if scope["path"] == "/" and scope["method"] == "GET":
+                await HTMLResponse(self.demo.pages["index.html"])(scope, receive, protect)
+            elif scope["path"] == "/" or scope["path"] in PUBLIC_FILES:
                 await self.app(scope, receive, protect)
             else:
                 await self.demo.dispatch(scope, receive, protect)
